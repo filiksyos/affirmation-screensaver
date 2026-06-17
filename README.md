@@ -1,142 +1,181 @@
-# 🌟 AI Affirmation Screensaver
+# 🌟 Affirmation Wallpaper (Electron)
 
-An AI-powered desktop screensaver that generates personalized affirmation images to boost your confidence and motivation. Like Windows screensavers, but powered by AI and tailored to your personal growth goals.
+An AI‑powered desktop wallpaper / screensaver app that periodically generates personalized affirmation images to boost your confidence and motivation. It runs in your system tray and automatically refreshes your desktop background based on your goals.
 
-## ✨ Features
+## ✨ Key Features
 
-- **Personalized Onboarding**: Answer questions about areas you want to improve
-- **AI-Generated Affirmations**: Uses OpenRouter to create meaningful, contextual affirmations
-- **Beautiful Image Generation**: Gemini 2.5 Flash (via Nano Banana) creates stunning visuals with text overlay
-- **Auto-Rotation**: Configurable schedule to generate fresh affirmations (daily, hourly, etc.)
-- **System Tray Integration**: Minimal, non-intrusive interface
-- **Cross-Platform**: Works on Windows, macOS, and Linux
+- **Personalized onboarding** – answer a few questions about areas you want to improve (career, relationships, health, etc.).
+- **AI‑generated affirmations** – uses OpenRouter LLMs to create contextual, meaningful affirmations.
+- **Beautiful image generation** – uses Gemini 2.5 Flash Image (via OpenRouter) to create 16:9 wallpapers with the affirmation text overlaid.
+- **Auto‑rotation** – configurable schedule (cron‑style or presets) to generate fresh affirmations on a cadence you choose.
+- **System tray integration** – minimal, non‑intrusive UI that lives in your tray.
+- **Cross‑platform** – built with Electron; targets Windows, macOS, and Linux.
 
-## 🚀 Quick Start
+> NOTE: This repo is an MVP/prototype. Expect some rough edges and manual setup.
+
+---
+
+## 🚀 Getting Started
 
 ### Prerequisites
 
-- Node.js 18+ installed
-- OpenRouter API key ([Get one here](https://openrouter.ai/))
+- **Node.js 18+**
+- **pnpm** or **npm** installed globally
+- **OpenRouter API key** – you can create one from your OpenRouter dashboard.
 
 ### Installation
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/affirmation-screensaver.git
-cd affirmation-screensaver
+git clone https://github.com/yourusername/affirmation-wallpaper.git
+cd affirmation-wallpaper
 
-# Install dependencies
+# Install dependencies (choose one)
+pnpm install
+# or
 npm install
 
-# Create .env file
-cp .env.example .env
+# Copy env template (if present)
+cp .env.example .env  # optional but recommended
 
 # Add your API key to .env
 # OPENROUTER_API_KEY=your_openrouter_key
-
-# Run the app
-npm start
 ```
 
-### First Run
+### Running in Development
 
-1. The app will launch in your system tray (look for the ✨ icon)
-2. Click the tray icon and select "Setup Preferences"
-3. Answer questions about your confidence goals
-4. Set your generation schedule (e.g., daily at 6 AM)
-5. Click "Generate First Affirmation"
+```bash
+# Start the Electron app in dev mode
+pnpm dev
+# or
+npm run dev
+```
 
-## 🎨 How It Works
+The app should launch and minimize to your system tray.
 
-1. **Onboarding**: You answer questions about areas you want to improve (career, relationships, health, etc.)
-2. **Prompt Generation**: OpenRouter generates multiple affirmation prompts based on your goals
-3. **Image Creation**: OpenRouter (Gemini 2.5 Flash Image) creates beautiful images with affirmation text overlays in 16:9 aspect ratio
-4. **Auto-Rotation**: New affirmations are generated on your schedule
-5. **Display**: Images rotate as your desktop wallpaper/screensaver
+### Production Build
 
-## 🛠️ Configuration
+Electron Builder is configured in `package.json`.
 
-### API Keys
+```bash
+# Cross‑platform build
+pnpm build
+# or
+npm run build
 
-Create a `.env` file in the root directory:
+# Platform‑specific builds
+npm run build:win    # Windows (NSIS installer)
+npm run build:mac    # macOS (DMG)
+npm run build:linux  # Linux (AppImage)
+```
+
+Artifacts will be output according to your local Electron Builder configuration (see the `build` section in `package.json`).
+
+---
+
+## 🧩 How It Works
+
+High‑level flow:
+
+1. **Onboarding / settings** – user fills in goals and preferences in the renderer UI.
+2. **Affirmation generation** – the main process calls OpenRouter to generate affirmation text based on stored preferences.
+3. **Image generation** – the app calls the Gemini 2.5 Flash Image model (via OpenRouter) to create a wallpaper image containing the text.
+4. **Scheduling** – a cron‑like scheduler (using `node-cron`) triggers regeneration at configured intervals.
+5. **Wallpaper application** – the generated image is written to disk and applied as the desktop wallpaper using the `wallpaper` package.
+
+> The exact prompts, models, and directories may evolve as this MVP matures.
+
+---
+
+## ⚙️ Configuration
+
+### Environment Variables
+
+Create a `.env` file in the project root (or set env vars in your shell):
 
 ```env
 OPENROUTER_API_KEY=your_openrouter_api_key_here
 ```
 
-### Generation Schedule
+Depending on how you extend this project, you may also add:
 
-In the settings window, you can configure:
-- **Frequency**: Daily, every 12 hours, every 6 hours, or custom cron
-- **Time**: Specific time of day for generation
-- **Batch Size**: How many affirmations to generate per session (1-5)
+- `OPENROUTER_BASE_URL` – override the default OpenRouter endpoint.
+- `OPENROUTER_MODEL` – choose a specific text model.
 
-## 📁 Project Structure
+(These are not strictly required out of the box, but are sensible extensions.)
 
-```
-affirmation-screensaver/
-├── src/
-│   ├── main/
-│   │   ├── main.js              # Electron main process
-│   │   ├── tray.js              # System tray logic
-│   │   ├── scheduler.js         # Cron job scheduler
-│   │   ├── affirmationGenerator.js  # OpenRouter integration
-│   │   └── imageGenerator.js    # Gemini 2.5 Flash integration
-│   └── renderer/
-│       ├── onboarding.html      # First-run setup
-│       ├── settings.html        # Settings window
-│       ├── screensaver.html     # Fullscreen display
-│       └── styles.css           # Shared styles
-├── assets/                       # Icons and static files
-├── generated-images/             # Cached affirmation images
-├── .env.example
-├── package.json
-└── README.md
-```
+### Scheduling
 
-## 🔧 Development
+Scheduling is handled in the main process using `node-cron`.
 
-```bash
-# Run in development mode with DevTools
-npm run dev
+Typical configuration options (exposed via settings UI or config file):
 
-# Build for your platform
-npm run build
-
-# Build for specific platforms
-npm run build:win    # Windows
-npm run build:mac    # macOS
-npm run build:linux  # Linux
-```
-
-## 📝 API Usage
-
-### OpenRouter
-
-Used for both:
-- **Text Generation**: Generate contextual affirmation prompts based on user goals
-- **Image Generation**: Generate beautiful images with affirmation text overlays using `google/gemini-2.5-flash-image` model with 16:9 aspect ratio support (1344×768 resolution)
-
-## 🤝 Contributing
-
-Contributions welcome! Feel free to:
-- Report bugs
-- Suggest features
-- Submit pull requests
-
-## 📄 License
-
-MIT License - see LICENSE file for details
-
-## 🙏 Credits
-
-- Inspired by [before-dawn](https://github.com/muffinista/before-dawn)
-- Powered by OpenRouter (Gemini 2.5 Flash Image model)
+- **Frequency** – daily, every X hours, or a custom cron expression.
+- **Time of day** – hour/minute for daily runs.
+- **Batch size** – how many new wallpapers to generate per run.
 
 ---
 
-**Note**: This is an MVP. Future features could include:
-- Voice affirmations
-- Multi-language support
-- Community sharing of affirmations
-- Analytics on mood tracking
+## 📁 Project Structure
+
+```text
+src/
+  main/
+    main.js               # Electron main process entry
+    tray.js               # System tray integration
+    scheduler.js          # Cron scheduling logic
+    affirmationGenerator.js  # OpenRouter text integration
+    imageGenerator.js     # Image generation + wallpaper handling
+  renderer/
+    onboarding.html       # First‑run onboarding flow
+    settings.html         # Preferences / scheduling UI
+    screensaver.html      # Fullscreen affirmation display (optional)
+    styles.css            # Shared renderer styles
+assets/                   # Icons and static assets
+README.md
+package.json
+```
+
+(Some of these files may be stubs or placeholders depending on your current branch.)
+
+---
+
+## 🛠 Development Notes
+
+- This project uses **Electron 28** and **electron‑builder**.
+- Persistent user settings are stored using `electron-store`.
+- Wallpapers are applied with the `wallpaper` npm package.
+- HTTP calls to OpenRouter are handled via `axios`.
+
+When contributing or extending:
+
+- Keep the main process side‑effectful (file I/O, scheduling, wallpaper changes).
+- Keep the renderer focused on UI, sending messages to the main process rather than doing I/O directly.
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Helpful ways to contribute:
+
+- File issues for bugs or platform‑specific quirks.
+- Improve prompts and model configuration for better affirmations.
+- Enhance onboarding and settings UX.
+- Add tests or CI for builds.
+
+Please keep PRs focused and small where possible.
+
+---
+
+## 📄 License
+
+MIT – see `LICENSE` for full text.
+
+---
+
+## 🙏 Credits & Inspiration
+
+- Inspired by classic screensavers and wellness apps.
+- Uses **OpenRouter** for text and image generation (e.g., Gemini 2.5 Flash Image).
+- Built with **Electron**, **node‑cron**, **electron‑store**, and **wallpaper**.
+
